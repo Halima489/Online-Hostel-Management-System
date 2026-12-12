@@ -22,7 +22,7 @@ const ROLES = {
   },
 };
 
-function Field({ id, label, type = "text", value, onChange, error, placeholder, autoComplete, children }) {
+function Field({ id, name, label, type = "text", value, onChange, error, placeholder, autoComplete, children }) {
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-slate-900">
@@ -31,6 +31,7 @@ function Field({ id, label, type = "text", value, onChange, error, placeholder, 
       <div className="relative">
         <input
           id={id}
+          name={name}
           type={type}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -76,10 +77,21 @@ export default function HostelAuthPage({
   const isLogin = mode === "login";
   const set = (key) => (val) => setValues((v) => ({ ...v, [key]: val }));
 
+  // রোল পরিবর্তনের সময় সব ইনপুট ফিল্ড পরিষ্কার করে দেওয়া হচ্ছে
   const switchRole = (next) => {
     setRole(next);
     setErrors({});
+    setShowPassword(false);
+    setValues({
+      fullName: "",
+      identifier: "",
+      email: "",
+      hostelBlock: "",
+      password: "",
+      confirm: "",
+    });
   };
+
   const switchMode = () => {
     setMode(isLogin ? "register" : "login");
     setErrors({});
@@ -114,6 +126,8 @@ export default function HostelAuthPage({
         const { confirm, ...rest } = values;
         await onRegister({ role, ...rest });
       }
+    } catch (err) {
+      setErrors({ password: err.message || "Something went wrong. Please try again." });
     } finally {
       setBusy(false);
     }
@@ -182,39 +196,38 @@ export default function HostelAuthPage({
           <h3 className="text-2xl font-bold tracking-tight text-slate-900">{isLogin ? "Log in" : "Create your account"}</h3>
           <p className="mt-1.5 text-sm font-medium text-slate-600">{isLogin ? cfg.sub : cfg.regSub}</p>
 
-          <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-5">
+          <form onSubmit={handleSubmit} noValidate autoComplete="off" className="mt-7 space-y-5">
             {!isLogin && (
               <Field
-                id="fullName"
+                id={`${role}-fullName`}
+                name={`${role}_fullName`}
                 label="Full name"
                 value={values.fullName}
                 onChange={set("fullName")}
                 error={errors.fullName}
-                autoComplete="name"
+                autoComplete="off"
               />
             )}
 
             <Field
-              id="identifier"
+              id={`${role}-identifier`}
+              name={`${role}_identifier`}
               label={isLogin ? cfg.idLabel : cfg.regIdLabel}
               value={values.identifier}
               onChange={set("identifier")}
               error={errors.identifier}
               placeholder={isLogin ? cfg.idPlaceholder : cfg.regIdPlaceholder}
-              autoComplete="username"
+              autoComplete="off"
             />
-
-            
-
-            
             <Field
-              id="password"
+              id={`${role}-password`}
+              name={`${role}_password`}
               label="Password"
               type={showPassword ? "text" : "password"}
               value={values.password}
               onChange={set("password")}
               error={errors.password}
-              autoComplete={isLogin ? "current-password" : "new-password"}
+              autoComplete="new-password"
             >
               <button
                 type="button"
@@ -229,7 +242,8 @@ export default function HostelAuthPage({
 
             {!isLogin && (
               <Field
-                id="confirm"
+                id={`${role}-confirm`}
+                name={`${role}_confirm`}
                 label="Confirm password"
                 type={showPassword ? "text" : "password"}
                 value={values.confirm}
